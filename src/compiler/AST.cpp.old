@@ -1,0 +1,49 @@
+#include "AST.h"
+
+// Implementation of the Abstract Syntax Tree (AST) methods
+
+// Node base class
+ASTNode::ASTNode(ASTNodeType type) : type(type) {}
+
+ASTNodeType ASTNode::getType() const {
+    return type;
+}
+
+// Implementation of specific AST node types
+BinaryExprNode::BinaryExprNode(ASTNodeType type, ASTNode* left, ASTNode* right)
+    : ASTNode(type), left(left), right(right) {}
+
+ASTNode* BinaryExprNode::getLeft() const {
+    return left;
+}
+
+ASTNode* BinaryExprNode::getRight() const {
+    return right;
+}
+
+LiteralNode::LiteralNode(int value) : ASTNode(ASTNodeType::Literal), value(value) {}
+
+int LiteralNode::getValue() const {
+    return value;
+}
+
+IdentifierNode::IdentifierNode(const std::string& name) 
+    : ASTNode(ASTNodeType::Identifier), name(name) {}
+
+const std::string& IdentifierNode::getName() const {
+    return name;
+}
+
+// Destructor implementations
+ASTNode::~ASTNode() {
+    // Clean up resources if needed
+}
+
+BinaryExprNode::~BinaryExprNode() {
+    delete left;
+    delete right;
+}
+
+LiteralNode::~LiteralNode() {}
+
+IdentifierNode::~IdentifierNode() {}

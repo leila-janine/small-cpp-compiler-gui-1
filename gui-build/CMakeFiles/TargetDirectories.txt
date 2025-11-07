@@ -1,0 +1,6 @@
+C:/Users/leila/OneDrive/Desktop/small-cpp-compiler-gui-1/gui-build/CMakeFiles/compiler.dir
+C:/Users/leila/OneDrive/Desktop/small-cpp-compiler-gui-1/gui-build/CMakeFiles/small-cpp-compiler-gui.dir
+C:/Users/leila/OneDrive/Desktop/small-cpp-compiler-gui-1/gui-build/CMakeFiles/edit_cache.dir
+C:/Users/leila/OneDrive/Desktop/small-cpp-compiler-gui-1/gui-build/CMakeFiles/rebuild_cache.dir
+C:/Users/leila/OneDrive/Desktop/small-cpp-compiler-gui-1/gui-build/CMakeFiles/small-cpp-compiler-gui_autogen_timestamp_deps.dir
+C:/Users/leila/OneDrive/Desktop/small-cpp-compiler-gui-1/gui-build/CMakeFiles/small-cpp-compiler-gui_autogen.dir

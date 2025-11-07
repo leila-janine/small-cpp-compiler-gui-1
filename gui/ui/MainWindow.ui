@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MainWindow</class>
+ <widget class="QMainWindow" name="MainWindow">
+  <property name="geometry">
+   <rect>
+    <x>100</x>
+    <y>100</y>
+    <width>800</width>
+    <height>600</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>Simple C++ Compiler</string>
+  </property>
+  <widget class="QWidget" name="centralWidget">
+   <layout class="QVBoxLayout" name="verticalLayout">
+    <widget class="QTextEdit" name="sourceCodeEditor">
+     <property name="placeholderText">
+      <string>Enter your C++ code here...</string>
+     </property>
+    </widget>
+    <widget class="QPushButton" name="compileButton">
+     <property name="text">
+      <string>Compile</string>
+     </property>
+    </widget>
+    <widget class="QTextEdit" name="outputConsole">
+     <property name="readOnly">
+      <bool>true</bool>
+     </property>
+     <property name="placeholderText">
+      <string>Output will be displayed here...</string>
+     </property>
+    </widget>
+   </layout>
+  </widget>
+  <statusBar name="statusBar"/>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

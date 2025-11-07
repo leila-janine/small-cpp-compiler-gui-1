@@ -1,0 +1,98 @@
+/* Modern Minimalist Theme */
+
+/* Main Window */
+QMainWindow {
+    background-color: #ffffff;
+}
+
+/* Text Editor */
+QTextEdit {
+    background-color: #fafafa;
+    color: #2c3e50;
+    font-family: "JetBrains Mono", "Consolas", monospace;
+    font-size: 12pt;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 8px;
+    selection-background-color: #bdc3c7;
+    selection-color: #2c3e50;
+}
+
+QTextEdit#resultsPanel {
+    font-size: 11pt;
+    border-top: 2px solid #e0e0e0;
+    background-color: #f5f6fa;
+    max-height: 150px;
+    border-radius: 0px 0px 8px 8px;
+}
+
+/* Buttons */
+QPushButton {
+    background-color: #f5f6fa;
+    color: #2c3e50;
+    border: 1px solid #e0e0e0;
+    border-radius: 6px;
+    padding: 8px 16px;
+    min-width: 90px;
+    font-size: 11pt;
+    font-weight: 500;
+}
+
+QPushButton:hover {
+    background-color: #ecf0f1;
+    border-color: #bdc3c7;
+}
+
+QPushButton:pressed {
+    background-color: #dfe6e9;
+}
+
+QPushButton#compileButton {
+    background-color: #00b894;
+    color: white;
+    border: none;
+}
+
+QPushButton#compileButton:hover {
+    background-color: #00a187;
+}
+
+QPushButton#compileButton:pressed {
+    background-color: #009177;
+}
+
+/* Status Label */
+QLabel {
+    color: #7f8c8d;
+    font-size: 11pt;
+    padding: 5px;
+}
+
+/* Scrollbars */
+QScrollBar:vertical {
+    border: none;
+    background: #f5f6fa;
+    width: 10px;
+    margin: 0px;
+}
+
+QScrollBar::handle:vertical {
+    background: #bdc3c7;
+    border-radius: 5px;
+    min-height: 20px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background: #95a5a6;
+}
+
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+    height: 0px;
+}
+
+/* Main container widget */
+QWidget#centralWidget {
+    background-color: white;
+    border-radius: 8px;
+    margin: 8px;
+}

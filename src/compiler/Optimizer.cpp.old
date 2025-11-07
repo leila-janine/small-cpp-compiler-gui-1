@@ -1,0 +1,45 @@
+#include "Optimizer.h"
+
+Optimizer::Optimizer() {
+    // Constructor implementation
+}
+
+void Optimizer::optimize(ASTNode* root) {
+    // Perform optimization on the AST
+    // Example: Constant folding, dead code elimination, etc.
+    if (root == nullptr) return;
+
+    // Traverse the AST and apply optimizations
+    for (auto& child : root->children) {
+        optimize(child);
+    }
+
+    // Example optimization: Constant folding
+    if (root->type == ASTNodeType::BinaryExpression) {
+        if (isConstant(root->left) && isConstant(root->right)) {
+            root->value = evaluateExpression(root->left->value, root->right->value, root->operation);
+            root->type = ASTNodeType::Literal; // Change to a literal node
+            root->left = nullptr; // Remove left child
+            root->right = nullptr; // Remove right child
+        }
+    }
+}
+
+bool Optimizer::isConstant(ASTNode* node) {
+    return node != nullptr && node->type == ASTNodeType::Literal;
+}
+
+int Optimizer::evaluateExpression(int left, int right, Operation op) {
+    switch (op) {
+        case Operation::Add:
+            return left + right;
+        case Operation::Subtract:
+            return left - right;
+        case Operation::Multiply:
+            return left * right;
+        case Operation::Divide:
+            return left / right;
+        default:
+            return 0; // Handle other operations or errors
+    }
+}

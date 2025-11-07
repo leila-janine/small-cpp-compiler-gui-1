@@ -1,0 +1,73 @@
+#include "Lexer.h"
+#include <iostream>
+#include <cctype>
+#include <cstring>
+
+Lexer::Lexer(const std::string &source) : source(source), currentIndex(0) {}
+
+Token Lexer::nextToken() {
+    while (currentIndex < source.length()) {
+        char currentChar = source[currentIndex];
+
+        if (isspace(currentChar)) {
+            currentIndex++;
+            continue;
+        }
+
+        if (isalpha(currentChar)) {
+            return identifier();
+        }
+
+        if (isdigit(currentChar)) {
+            return number();
+        }
+
+        switch (currentChar) {
+            case '+':
+                currentIndex++;
+                return Token(TokenType::PLUS, "+");
+            case '-':
+                currentIndex++;
+                return Token(TokenType::MINUS, "-");
+            case '*':
+                currentIndex++;
+                return Token(TokenType::MULTIPLY, "*");
+            case '/':
+                currentIndex++;
+                return Token(TokenType::DIVIDE, "/");
+            case '=':
+                currentIndex++;
+                return Token(TokenType::ASSIGN, "=");
+            case ';':
+                currentIndex++;
+                return Token(TokenType::SEMICOLON, ";");
+            case '(':
+                currentIndex++;
+                return Token(TokenType::LPAREN, "(");
+            case ')':
+                currentIndex++;
+                return Token(TokenType::RPAREN, ")");
+            default:
+                std::cerr << "Unexpected character: " << currentChar << std::endl;
+                currentIndex++;
+                return Token(TokenType::ERROR, std::string(1, currentChar));
+        }
+    }
+    return Token(TokenType::END_OF_FILE, "");
+}
+
+Token Lexer::identifier() {
+    std::string id;
+    while (currentIndex < source.length() && (isalnum(source[currentIndex]) || source[currentIndex] == '_')) {
+        id += source[currentIndex++];
+    }
+    return Token(TokenType::IDENTIFIER, id);
+}
+
+Token Lexer::number() {
+    std::string num;
+    while (currentIndex < source.length() && isdigit(source[currentIndex])) {
+        num += source[currentIndex++];
+    }
+    return Token(TokenType::NUMBER, num);
+}
