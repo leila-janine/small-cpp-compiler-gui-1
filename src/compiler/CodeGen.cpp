@@ -44,6 +44,8 @@ void CodeGen::generateInstruction(const IRNode& node) {
     }
 }
 
+// --- THIS IS THE FIXED FUNCTION ---
 void CodeGen::finalize() {
-    asmEmitter->finalize();
+    // Pass the correct file path to the emitter
+    asmEmitter->finalize(currentOutputFile);
 }

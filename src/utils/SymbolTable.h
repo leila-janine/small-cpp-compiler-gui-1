@@ -1,33 +1,76 @@
-#ifndef SYMBOLTABLE_H
-#define SYMBOLTABLE_H
+#ifndef SYMBOL_TABLE_H
+#define SYMBOL_TABLE_H
 
 #include <string>
-#include <unordered_map>
+#include <map>
 #include <vector>
+#include "AST.h"
+#include <iostream> // <-- ADDED
+#include <iomanip>  // <-- ADDED
 
 class Symbol {
 public:
     std::string name;
     std::string type;
-    int scopeLevel;
+    int scope;
+    bool isFunction;
+    std::vector<std::string> paramTypes;  // For functions
 
-    Symbol(const std::string& name, const std::string& type, int scopeLevel)
-        : name(name), type(type), scopeLevel(scopeLevel) {}
+    Symbol() : name(), type(), scope(0), isFunction(false) {}
+    Symbol(const std::string& n, const std::string& t, int s, bool isFunc = false)
+        : name(n), type(t), scope(s), isFunction(isFunc) {}
 };
 
 class SymbolTable {
 private:
-    std::unordered_map<std::string, Symbol> symbols;
-    std::vector<int> scopeLevels;
+    std::map<std::string, Symbol> symbols;
+    int currentScope;
 
 public:
-    SymbolTable();
+    SymbolTable() : currentScope(0) {}
 
-    void enterScope();
-    void exitScope();
-    void define(const std::string& name, const std::string& type);
-    Symbol lookup(const std::string& name);
-    bool isDefined(const std::string& name);
+    bool insert(const std::string& name, const std::string& type, bool isFunction = false) {
+        if (symbols.find(name) != symbols.end()) {
+            return false;  // Symbol already exists
+        }
+        symbols[name] = Symbol(name, type, currentScope, isFunction);
+        return true;
+    }
+
+    Symbol* lookup(const std::string& name) {
+        auto it = symbols.find(name);
+        if (it != symbols.end()) {
+            return &it->second;
+        }
+        return nullptr;
+    }
+
+    void enterScope() { currentScope++; }
+    void exitScope() { currentScope--; }
+    
+    // --- ADD THIS ENTIRE PRINT FUNCTION ---
+    void print() const {
+        std::cout << "   " 
+                  << std::left << std::setw(20) << "Name"
+                  << std::left << std::setw(15) << "Type"
+                  << std::left << std::setw(10) << "Scope"
+                  << "Details" << std::endl;
+        std::cout << "   " << std::string(60, '-') << std::endl;
+
+        for (const auto& pair : symbols) {
+            const Symbol& s = pair.second;
+            std::cout << "   " 
+                      << std::left << std::setw(20) << s.name
+                      << std::left << std::setw(15) << s.type
+                      << std::left << std::setw(10) << s.scope;
+            if (s.isFunction) {
+                std::cout << "Function (Params: " << s.paramTypes.size() << ")";
+            } else {
+                std::cout << "Variable";
+            }
+            std::cout << std::endl;
+        }
+    }
 };
 
-#endif // SYMBOLTABLE_H
+#endif // SYMBOL_TABLE_H

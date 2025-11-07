@@ -11,6 +11,7 @@
 #include <QApplication>
 #include <QDialog>
 #include <QLabel>
+#include <QDir> 
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     setupUI();
@@ -26,7 +27,6 @@ void MainWindow::setupUI() {
     resize(1000, 700);
     setMinimumSize(800, 600);
 
-    // Create and set up central widget with margins
     centralWidget = new QWidget(this);
     centralWidget->setObjectName("centralWidget");
     setCentralWidget(centralWidget);
@@ -35,11 +35,9 @@ void MainWindow::setupUI() {
     mainLayout->setSpacing(10);
     mainLayout->setContentsMargins(20, 20, 20, 20);
 
-    // Header with buttons
     QHBoxLayout *headerLayout = new QHBoxLayout();
     headerLayout->setSpacing(10);
 
-    // Create buttons with icons
     openButton = new QPushButton(QIcon(":/icons/open.png"), "Open", this);
     saveButton = new QPushButton(QIcon(":/icons/save.png"), "Save", this);
     compileButton = new QPushButton(QIcon(":/icons/compile.png"), "Compile", this);
@@ -48,34 +46,29 @@ void MainWindow::setupUI() {
     compileButton->setObjectName("compileButton");
     aboutButton->setObjectName("aboutButton");
     
-    // Add stretch to push buttons to the left
     headerLayout->addWidget(openButton);
     headerLayout->addWidget(saveButton);
     headerLayout->addWidget(aboutButton);
     headerLayout->addStretch();
     headerLayout->addWidget(compileButton);
 
-    // Create code editor with line numbers
     codeEditor = new QTextEdit(this);
     codeEditor->setFont(QFont("JetBrains Mono", 12));
     codeEditor->setLineWrapMode(QTextEdit::NoWrap);
     
-    // Set placeholder text
     codeEditor->setPlaceholderText("Enter your C++ code here...\n\n"
-                                  "Supported features:\n"
-                                  "- Variable declarations (int)\n"
-                                  "- Input/Output (cin/cout)\n"
-                                  "- Basic arithmetic (+)\n"
-                                  "- Single digit operations");
+                                   "Supported features:\n"
+                                   "- Variable declarations (int)\n"
+                                   "- Input/Output (cin/cout)\n"
+                                   "- Basic arithmetic (+)\n"
+                                   "- Single digit operations");
 
-    // Create status bar with modern look
     QHBoxLayout *statusLayout = new QHBoxLayout();
     statusLayout->setSpacing(10);
 
     statusLabel = new QLabel("Ready", this);
     statusLabel->setFont(QFont("Segoe UI", 10));
     
-    // Add line and column counter
     lineColLabel = new QLabel("Line: 1, Column: 1", this);
     lineColLabel->setFont(QFont("Segoe UI", 10));
     
@@ -83,12 +76,10 @@ void MainWindow::setupUI() {
     statusLayout->addStretch();
     statusLayout->addWidget(lineColLabel);
 
-    // Add everything to main layout
     mainLayout->addLayout(headerLayout);
     mainLayout->addWidget(codeEditor);
     mainLayout->addLayout(statusLayout);
 
-    // Setup compilation stage panels
     setupCompilationPanels();
     setupDockWidgets();
 }
@@ -99,7 +90,6 @@ void MainWindow::setupConnections() {
     connect(compileButton, &QPushButton::clicked, this, &MainWindow::compileCode);
     connect(aboutButton, &QPushButton::clicked, this, &MainWindow::showAboutDialog);
     
-    // Track cursor position
     connect(codeEditor, &QTextEdit::cursorPositionChanged, this, [this]() {
         QTextCursor cursor = codeEditor->textCursor();
         int line = cursor.blockNumber() + 1;
@@ -153,62 +143,107 @@ void MainWindow::saveFile() {
 }
 
 void MainWindow::compileCode() {
-    // Save current code to a temporary file
+    clearCompilationOutput(); 
+    statusLabel->setText("Compiling...");
+
     QString tempFile = QDir::tempPath() + "/temp_compile.cpp";
     QFile file(tempFile);
     
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        QMessageBox::critical(this, tr("Error"), tr("Could not create temporary file for compilation"));
+        appendToOutput(errorOutput, tr("Error: Could not create temporary file for compilation."), true);
+        statusLabel->setText("Compilation failed");
+        outputTabs->setCurrentWidget(errorOutput);
         return;
     }
 
-    // Write the current code to the temp file
     QTextStream out(&file);
     out << codeEditor->toPlainText();
     file.close();
 
-    // Get the path to our compiler which should be in the same directory as our GUI
+    // Your build log shows compiler.exe is in the main build dir,
+    // and small-cpp-compiler-gui.exe is ALSO in the main build dir.
+    // So this path is correct.
     QString compilerPath = QCoreApplication::applicationDirPath() + "/compiler.exe";
     if (!QFile::exists(compilerPath)) {
-        QMessageBox::critical(this, tr("Error"), 
-            tr("Compiler not found at: %1\nMake sure to copy compiler.exe to the same directory as the GUI.").arg(compilerPath));
+        appendToOutput(errorOutput, 
+            tr("CRITICAL ERROR: Compiler not found at: %1\nMake sure compiler.exe is in the 'build' directory.").arg(compilerPath), 
+            true);
+        statusLabel->setText("Compilation failed");
+        outputTabs->setCurrentWidget(errorOutput);
         return;
     }
 
-    // Run our compiler on the temp file
     QProcess compilerProcess;
-    statusLabel->setText("Compiling...");
-    compilerProcess.start(compilerPath, QStringList() << tempFile);
-    compilerProcess.waitForFinished();
-
-    QString output = compilerProcess.readAllStandardOutput();
-    QString error = compilerProcess.readAllStandardError();
-
-    // Route results into the stage tabs instead of an ad-hoc results panel
-    if (!error.isEmpty()) {
-        appendToOutput(errorOutput, QString("Compilation Error:\n") + error, true);
+    compilerProcess.start(compilerPath, QStringList() << QDir::toNativeSeparators(tempFile));
+    
+    if (!compilerProcess.waitForFinished(-1)) { // Wait indefinitely
+        appendToOutput(errorOutput, tr("CRITICAL ERROR: Compiler process timed out or failed to start.\nError: %1").arg(compilerProcess.errorString()), true);
         statusLabel->setText("Compilation failed");
         outputTabs->setCurrentWidget(errorOutput);
-        int errIndex = outputTabs->indexOf(errorOutput);
-        if (errIndex >= 0) outputTabs->tabBar()->setTabTextColor(errIndex, Qt::red);
-    } else if (!output.isEmpty()) {
-        appendToOutput(asmOutput, QString("Compilation Output:\n") + output, false);
+        return;
+    }
+
+    if (compilerProcess.exitStatus() != QProcess::NormalExit || compilerProcess.exitCode() != 0) {
+        appendToOutput(errorOutput, tr("CRITICAL ERROR: compiler.exe crashed or returned a non-zero exit code!\nExit Code: %1\nError: %2")
+            .arg(compilerProcess.exitCode())
+            .arg(QString(compilerProcess.readAllStandardError())), // Converted QByteArray to QString
+            true);
+        statusLabel->setText("Compilation failed");
+        outputTabs->setCurrentWidget(errorOutput);
+        return; 
+    }
+
+    QString stdOutput = compilerProcess.readAllStandardOutput();
+    QString stdError = compilerProcess.readAllStandardError(); 
+
+    if (stdOutput.isEmpty() && stdError.isEmpty()) {
+         appendToOutput(errorOutput, tr("COMPILER SILENCE: compiler.exe ran successfully but produced NO output.\nThis is a buffering or crash issue inside the compiler."), true);
+         statusLabel->setText("Compilation failed");
+         outputTabs->setCurrentWidget(errorOutput);
+         return;
+    }
+    
+    QStringList lines = stdOutput.split('\n');
+    QString currentStage = "";
+    QString currentDetails = "";
+
+    for (const QString &line : lines) {
+        if (line.startsWith("STAGE:")) {
+            if (!currentStage.isEmpty() && !currentDetails.isEmpty() && currentStage != "assembly") {
+                updateCompilationStage(currentStage, currentDetails.trimmed());
+            }
+            currentStage = line.mid(6).trimmed().toLower();
+            currentDetails = "";
+        } else {
+            currentDetails += line + "\n";
+        }
+    }
+    
+    if (!currentStage.isEmpty() && !currentDetails.isEmpty() && currentStage != "assembly") {
+        updateCompilationStage(currentStage, currentDetails.trimmed());
+    }
+
+    QString asmFilePath = tempFile + ".asm";
+    QFile asmFile(asmFilePath);
+    if (asmFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        QTextStream in(&asmFile);
+        QString asmContents = in.readAll();
+        appendToOutput(asmOutput, asmContents, false);
+        asmFile.close();
         statusLabel->setText("Compilation successful");
         outputTabs->setCurrentWidget(asmOutput);
     } else {
-        appendToOutput(asmOutput, "Compilation successful with no output.", false);
-        statusLabel->setText("Compilation successful");
-        outputTabs->setCurrentWidget(asmOutput);
+        appendToOutput(errorOutput, tr("--- COMPILATION SUCCEEDED, BUT FAILED TO READ .ASM FILE ---\nCheck path: %1").arg(asmFilePath), true);
+        statusLabel->setText("Compilation failed");
+        outputTabs->setCurrentWidget(errorOutput);
     }
 }
 
 void MainWindow::setupCompilationPanels() {
-    // Create output tabs
     outputTabs = new QTabWidget(this);
     outputTabs->setDocumentMode(true);
     outputTabs->setTabPosition(QTabWidget::South);
 
-    // Create output panels for each stage
     lexicalOutput = new QTextEdit(this);
     syntaxOutput = new QTextEdit(this);
     semanticOutput = new QTextEdit(this);
@@ -217,14 +252,12 @@ void MainWindow::setupCompilationPanels() {
     asmOutput = new QTextEdit(this);
     errorOutput = new QTextEdit(this);
 
-    // Configure all output panels
     for (auto* panel : {lexicalOutput, syntaxOutput, semanticOutput,
-                       irOutput, optimizeOutput, asmOutput, errorOutput}) {
+                         irOutput, optimizeOutput, asmOutput, errorOutput}) {
         panel->setReadOnly(true);
         panel->setFont(QFont("JetBrains Mono", 11));
     }
 
-    // Add tabs
     outputTabs->addTab(lexicalOutput, "1. Lexical Analysis");
     outputTabs->addTab(syntaxOutput, "2. Syntax Analysis");
     outputTabs->addTab(semanticOutput, "3. Semantic Analysis");
@@ -252,7 +285,7 @@ void MainWindow::clearCompilationOutput() {
     errorOutput->clear();
     for (int i = 0; i < outputTabs->count(); ++i) {
         QTabBar *bar = outputTabs->tabBar();
-        if (bar) bar->setTabTextColor(i, QColor());
+        if (bar) bar->setTabTextColor(i, QColor()); 
     }
 }
 
@@ -299,7 +332,33 @@ void MainWindow::updateCompilationStage(const QString& stage, const QString& det
     } else if (stage.compare("assembly", Qt::CaseInsensitive) == 0) {
         appendToOutput(asmOutput, details, false);
     } else {
-        appendToOutput(errorOutput, details, false);
+        appendToOutput(errorOutput, "Unknown stage '" + stage + "':\n" + details, true);
     }
     highlightCurrentStage(stage);
+}
+
+void MainWindow::showAboutDialog() {
+    // Simple About Dialog
+    QDialog *aboutDialog = new QDialog(this);
+    aboutDialog->setWindowTitle("About C++ Compiler GUI");
+    
+    // --- THIS IS THE FIX ---
+    // Corrected 'aboutGialog' to 'aboutDialog'
+    QVBoxLayout *layout = new QVBoxLayout(aboutDialog);
+
+    QLabel *title = new QLabel("Small C++ Compiler GUI");
+    title->setFont(QFont("Segoe UI", 16, QFont::Bold));
+    layout->addWidget(title, 0, Qt::AlignHCenter);
+
+    QLabel *info = new QLabel("This is a development GUI for a custom C++ compiler.\n"
+                              "It supports basic C++ features and shows all compilation stages.");
+    info->setWordWrap(true);
+    layout->addWidget(info, 0, Qt::AlignHCenter);
+
+    QPushButton *okButton = new QPushButton("OK");
+    connect(okButton, &QPushButton::clicked, aboutDialog, &QDialog::accept);
+    layout->addWidget(okButton, 0, Qt::AlignHCenter);
+
+    aboutDialog->setLayout(layout);
+    aboutDialog->exec();
 }

@@ -1,6 +1,7 @@
 #include "AsmEmitter.h"
 #include <fstream>
 #include <sstream>
+#include <iostream> 
 
 AsmEmitter::AsmEmitter() {
     output.clear();
@@ -60,15 +61,21 @@ void AsmEmitter::emitStore(const std::string& src, const std::string& dest) {
     emitInstruction("mov " + src + ", " + dest);
 }
 
-void AsmEmitter::finalize() {
+// --- THIS IS THE FIXED FUNCTION ---
+void AsmEmitter::finalize(const std::string& outputFile) {
     emitFooter();
-    writeToFile("output.s");
+    // It now writes to the correct file path instead of "output.asm"
+    writeToFile(outputFile); 
 }
+// --- END OF FIX ---
 
 void AsmEmitter::writeToFile(const std::string& filename) {
     std::ofstream outFile(filename);
     if (outFile.is_open()) {
         outFile << output;
         outFile.close();
+    } else {
+        std::cerr << "Error: Could not open assembly output file: " << filename << std::endl;
+        std::cerr.flush(); // <-- Added flush here too
     }
 }

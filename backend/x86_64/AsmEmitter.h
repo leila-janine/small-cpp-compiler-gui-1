@@ -1,9 +1,7 @@
-#ifndef ASM_EMITTER_H
-#define ASM_EMITTER_H
+#ifndef ASMEMITTER_H
+#define ASMEMITTER_H
 
 #include <string>
-#include <vector>
-#include "IR.h"
 
 class AsmEmitter {
 public:
@@ -16,7 +14,9 @@ public:
     void emitDiv(const std::string& op1, const std::string& op2, const std::string& result);
     void emitLoad(const std::string& src, const std::string& dest);
     void emitStore(const std::string& src, const std::string& dest);
-    void finalize();
+    
+    // This function signature is CHANGED
+    void finalize(const std::string& outputFile);
 
 private:
     void emitHeader();
@@ -27,4 +27,4 @@ private:
     std::string output;
 };
 
-#endif // ASM_EMITTER_H
+#endif // ASMEMITTER_H

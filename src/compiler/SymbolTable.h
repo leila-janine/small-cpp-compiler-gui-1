@@ -5,6 +5,8 @@
 #include <map>
 #include <vector>
 #include "AST.h"
+#include <iostream> // <-- For std::cout
+#include <iomanip>  // <-- For std::setw
 
 class Symbol {
 public:
@@ -45,6 +47,32 @@ public:
 
     void enterScope() { currentScope++; }
     void exitScope() { currentScope--; }
+    
+    // --- THIS IS THE PRINT FUNCTION FOR THE GUI ---
+    void print() const {
+        // Print header
+        std::cout << "   " 
+                  << std::left << std::setw(20) << "Name"
+                  << std::left << std::setw(15) << "Type"
+                  << std::left << std::setw(10) << "Scope"
+                  << "Details" << std::endl;
+        std::cout << "   " << std::string(60, '-') << std::endl;
+
+        // Iterate over the map and print each symbol
+        for (const auto& pair : symbols) {
+            const Symbol& s = pair.second;
+            std::cout << "   " 
+                      << std::left << std::setw(20) << s.name
+                      << std::left << std::setw(15) << s.type
+                      << std::left << std::setw(10) << s.scope;
+            if (s.isFunction) {
+                std::cout << "Function (Params: " << s.paramTypes.size() << ")";
+            } else {
+                std::cout << "Variable";
+            }
+            std::cout << std::endl;
+        }
+    }
 };
 
 #endif // SYMBOL_TABLE_H

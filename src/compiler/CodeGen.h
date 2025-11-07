@@ -17,9 +17,9 @@ public:
 private:
     void generateInstruction(const IRNode& node);
     void finalize();
-
+    
+    std::string currentOutputFile; // <-- Removed duplicate
     AsmEmitter* asmEmitter;
-    std::string currentOutputFile;
 };
 
 #endif // CODEGEN_H
